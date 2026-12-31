@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Happy New Year 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Prompt:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: #0b0e36;
+      color: #fff6dc;
+      font-family: 'Prompt', sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+      width: 100vw;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* ปุ่มควบคุมเพลงมุมขวาบน */
+    #musicBtn {
+      position: fixed;
+      top: 14px;
+      right: 14px;
+      z-index: 35;
+      padding: 8px 14px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 0.85rem;
+      color: #ffe8a3;
+      background: rgba(14, 18, 56, 0.78);
+      border: 1px solid rgba(247, 217, 126, 0.55);
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, background 0.2s ease;
+    }
+
+    #musicBtn.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ตัวเล่น YouTube (ซ่อนไว้เมื่อเล่นอัตโนมัติได้ และแสดงเป็นกรอบจิ๋วถ้า iPad/iPhone ต้องกดเล่นเอง) */
+    #ytHolder {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 240px;
+      height: 135px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid rgba(247, 217, 126, 0.6);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+      background: #000;
+    }
+
+    #ytHolder.show-mini {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ฉากที่ 1: หน้าแตะเพื่อเริ่ม */
+    #intro {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0b0e36;
+      cursor: pointer;
+      transition: opacity 0.8s ease;
+    }
+
+    #intro p {
+      font-size: clamp(1.3rem, 4.5vw, 2rem);
+      color: #ffd56b;
+      text-shadow: 0 0 12px rgba(255, 196, 70, 0.75);
+      animation: pulse 1.8s infinite ease-in-out;
+      padding: 20px;
+      text-align: center;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+
+    /* ฉากที่ 2: ข้อความ Happy New Year และปุ่ม */
+    #hero {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 20px;
+      transition: opacity 0.6s ease;
+    }
+
+    .title-text {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(3rem, 11vw, 5.5rem);
+      line-height: 1.15;
+      color: #fdf6e3;
+      text-shadow: 0 0 18px rgba(255, 224, 130, 0.55);
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 1.2s ease, transform 1.2s ease;
+    }
+
+    .title-text.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    #openBtn {
+      margin-top: 32px;
+      padding: 12px 28px;
+      font-family: 'Prompt', sans-serif;
+      font-size: 1rem;
+      color: #ffe8a3;
+      background: rgba(15, 20, 65, 0.6);
+      border: 1.5px solid rgba(255, 220, 130, 0.7);
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(4px);
+      box-shadow: 0 0 16px rgba(255, 215, 110, 0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease, background 0.25s ease;
+    }
+
+    #openBtn.show {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    #openBtn:hover,
+    #openBtn:active {
+      background: rgba(255, 215, 110, 0.2);
+    }
+
+    /* ฉากที่ 3: การ์ดอวยพร */
+    #cardOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(6, 9, 32, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+    }
+
+    #cardOverlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      width: min(92vw, 560px);
+      max-height: 88dvh;
+      background: rgba(14, 18, 56, 0.92);
+      border: 1.5px solid #f7d97e;
+      border-radius: 22px;
+      padding: 24px 22px 26px;
+      box-shadow: 0 0 28px rgba(247, 217, 126, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      transform: scale(0.94);
+      transition: transform 0.7s ease;
+    }
+
+    #cardOverlay.show .card {
+      transform: scale(1);
+    }
+
+    .card-header {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(1.9rem, 6vw, 2.7rem);
+      color: #f7d97e;
+      text-align: center;
+      text-shadow: 0 0 12px rgba(247, 217, 126, 0.45);
+    }
+
+    .card-photo {
+      width: clamp(150px, 38vw, 210px);
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 2px solid rgba(247, 217, 126, 0.55);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+    }
+
+    .photo-fallback {
+      display: none;
+      width: clamp(150px, 38vw, 210px);
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      border: 2px dashed rgba(247, 217, 126, 0.55);
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 12px;
+      font-size: 0.85rem;
+      color: #ffd56b;
+      flex-shrink: 0;
+    }
+
+    #messageBox {
+      width: 100%;
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 4px 6px;
+      font-size: clamp(0.92rem, 2.8vw, 1.02rem);
+      line-height: 1.75;
+      color: #f6f7ff;
+      white-space: pre-wrap;
+      text-align: left;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(247, 217, 126, 0.45) transparent;
+    }
+
+    #messageBox::-webkit-scrollbar {
+      width: 5px;
+    }
+
+    #messageBox::-webkit-scrollbar-thumb {
+      background: rgba(247, 217, 126, 0.45);
+      border-radius: 999px;
+    }
+
+    .hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworks"></canvas>
+
+  <button id="musicBtn" type="button">🎵 เปิดเพลง</button>
+
+  <div id="ytHolder">
+    <div id="yt-player"></div>
+  </div>
+
+  <!-- ฉากที่ 1: แก้ข้อความหน้าแรกได้ตรงนี้ -->
+  <div id="intro">
+    <p>ลองกดดูจิ มีอะไรให้ดู 👀✨</p>
+  </div>
+
+  <!-- ฉากที่ 2: แก้หัวข้อปีและข้อความปุ่มได้ตรงนี้ -->
+  <div id="hero">
+    <div id="titleText" class="title-text">Happy New Year<br>2027</div>
+    <button id="openBtn" type="button">เปิดการ์ดอวยพร</button>
+  </div>
+
+  <!-- ฉากที่ 3: แก้หัวข้อในการ์ดได้ตรงนี้ -->
+  <div id="cardOverlay">
+    <div class="card">
+      <div class="card-header">✨ Happy New Year 2027 💛</div>
+      <img id="cardPhoto" class="card-photo" alt="รูปภาพอวยพร" />
+      <div id="photoFallback" class="photo-fallback"></div>
+      <div id="messageBox"></div>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // จุดตั้งค่า (แก้ไขแค่ตรงนี้จุดเดียวได้เลยครับ)
+    // ========================================================
+    const photoFile = 'photo.jpg'; // ชื่อไฟล์รูปที่จะอัปโหลดวางคู่กับ index.html
+    const youtubeVideoId = 'y04gImu0qiw'; // รหัสคลิปเพลงจากลิงก์ YouTube ของคุณ
+    const typingSpeed = 65; // ความเร็วพิมพ์ทีละตัว (เลขน้อย = พิมพ์เร็ว หน่วย ms)
+
+    // เขียนข้อความอวยพรของคุณข้างในเครื่องหมาย `...` ด้านล่างนี้ (กด Enter ขึ้นบรรทัดใหม่ได้ปกติ)
+    const message = `เขียนข้อความอวยพรของคุณตรงนี้ได้เลย
+กดขึ้นบรรทัดใหม่ได้ตามต้องการครับ ✨`;
+    // ========================================================
+
+    const intro = document.getElementById('intro');
+    const hero = document.getElementById('hero');
+    const titleText = document.getElementById('titleText');
+    const openBtn = document.getElementById('openBtn');
+    const cardOverlay = document.getElementById('cardOverlay');
+    const messageBox = document.getElementById('messageBox');
+    const cardPhoto = document.getElementById('cardPhoto');
+    const photoFallback = document.getElementById('photoFallback');
+    const musicBtn = document.getElementById('musicBtn');
+    const ytHolder = document.getElementById('ytHolder');
+
+    // โหลดรูปภาพและเช็กกรณีชื่อไฟล์ไม่ตรง
+    cardPhoto.src = photoFile;
+    cardPhoto.addEventListener('error', () => {
+      cardPhoto.style.display = 'none';
+      photoFallback.style.display = 'flex';
+      photoFallback.textContent = `ไม่พบไฟล์รูป "${photoFile}"\nเช็กชื่อไฟล์และนามสกุลให้ตรงกัน`;
+    });
+
+    // ====== ตัวเล่นเพลงจาก YouTube ======
+    let ytPlayer = null;
+    let ytReady = false;
+    let wantToPlay = false;
+    let isPlaying = false;
+    let ytError = false;
+    let started = false;
+    let typingStarted = false;
+
+    function updateMusicBtn() {
+      if (ytError) {
+        musicBtn.textContent = '↗ เปิดเพลงบน YouTube';
+        return;
+      }
+      musicBtn.textContent = isPlaying ? '🎵 ปิดเพลง' : '🔇 เปิดเพลง';
+    }
+
+    function tryPlayMusic() {
+      if (ytError) return;
+      wantToPlay = true;
+      if (ytReady && ytPlayer && typeof ytPlayer.playVideo === 'function') {
+        try {
+          ytPlayer.setVolume(75);
+          ytPlayer.playVideo();
+        } catch (e) {
+          ytHolder.classList.add('show-mini');
+        }
+      }
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      const playerVars = {
+        autoplay: 0,
+        controls: 1,
+        loop: 1,
+        playlist: youtubeVideoId,
+        playsinline: 1,
+        rel: 0
+      };
+      if (window.location.protocol.startsWith('http')) {
+        playerVars.origin = window.location.origin;
+      }
+
+      ytPlayer = new YT.Player('yt-player', {
+        height: '135',
+        width: '240',
+        videoId: youtubeVideoId,
+        playerVars,
+        events: {
+          onReady: () => {
+            ytReady = true;
+            if (wantToPlay) {
+              tryPlayMusic();
+            }
+          },
+          onStateChange: (event) => {
+            if (event.data === YT.PlayerState.PLAYING) {
+              isPlaying = true;
+              ytHolder.classList.remove('show-mini');
+              updateMusicBtn();
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              isPlaying = false;
+              updateMusicBtn();
+            } else if (event.data === YT.PlayerState.ENDED) {
+              event.target.playVideo();
+            }
+          },
+          onError: () => {
+            ytError = true;
+            isPlaying = false;
+            ytHolder.classList.remove('show-mini');
+            updateMusicBtn();
+          }
+        }
+      });
+    };
+
+    musicBtn.addEventListener('click', () => {
+      if (ytError) {
+        window.open(`https://youtu.be/${youtubeVideoId}`, '_blank', 'noopener');
+        return;
+      }
+      if (!ytReady || !ytPlayer) {
+        ytHolder.classList.add('show-mini');
+        wantToPlay = true;
+        return;
+      }
+      if (isPlaying) {
+        ytPlayer.pauseVideo();
+      } else {
+        tryPlayMusic();
+        setTimeout(() => {
+          if (!isPlaying && !ytError) ytHolder.classList.add('show-mini');
+        }, 1200);
+      }
+    });
+
+    // ====== การเปลี่ยนฉาก ======
+    intro.addEventListener('click', () => {
+      if (started) return;
+      started = true;
+
+      tryPlayMusic();
+      musicBtn.classList.add('show');
+      updateMusicBtn();
+
+      // หาก iOS/Safari บล็อกการเล่นเสียงอัตโนมัติ ให้โชว์ตัวเล่นจิ๋วเพื่อแตะเริ่มเองได้
+      setTimeout(() => {
+        if (!isPlaying && !ytError) {
+          ytHolder.classList.add('show-mini');
+        }
+      }, 2200);
+
+      intro.classList.add('hidden');
+      setTimeout(() => { intro.style.display = 'none'; }, 800);
+
+      startFireworks();
+
+      setTimeout(() => titleText.classList.add('show'), 1500);
+      setTimeout(() => openBtn.classList.add('show'), 3200);
+    });
+
+    openBtn.addEventListener('click', () => {
+      hero.classList.add('hidden');
+      cardOverlay.classList.add('show');
+
+      if (!typingStarted) {
+        typingStarted = true;
+        messageBox.textContent = '';
+        setTimeout(typeWriter, 650);
+      }
+    });
+
+    // พิมพ์ข้อความทีละตัวอักษร + เลื่อนลงอัตโนมัติ
+    const chars = Array.from(message);
+    let idx = 0;
+
+    function typeWriter() {
+      if (idx < chars.length) {
+        messageBox.textContent += chars[idx];
+        messageBox.scrollTop = messageBox.scrollHeight;
+        idx++;
+        const delay = chars[idx - 1] === '\n' ? typingSpeed * 4 : typingSpeed;
+        setTimeout(typeWriter, delay);
+      }
+    }
+
+    // ====== อนิเมชันพลุบน Canvas ======
+    const canvas = document.getElementById('fireworks');
+    const ctx = canvas.getContext('2d');
+    const colors = ['#ffd86b', '#7fffe0', '#ff8bd1', '#a59cff', '#fff4c2', '#73d8ff'];
+    let rockets = [];
+    let sparks = [];
+    let fireworksRunning = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function spawnRocket() {
+      rockets.push({
+        x: Math.random() * canvas.width * 0.8 + canvas.width * 0.1,
+        y: canvas.height,
+        vx: (Math.random() - 0.5) * 1.4,
+        vy: -(Math.random() * 4 + 8.5),
+        targetY: Math.random() * canvas.height * 0.4 + canvas.height * 0.12,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+
+    function explode(x, y, color) {
+      const count = 48;
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+        const speed = Math.random() * 3.8 + 1.4;
+        sparks.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: Math.random() * 0.014 + 0.011,
+          color
+        });
+      }
+    }
+
+    function animate() {
+      if (!fireworksRunning) return;
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.globalCompositeOperation = 'source-over';
+
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.x += r.vx;
+        r.y += r.vy;
+        r.vy += 0.06;
+
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = r.color;
+        ctx.fill();
+
+        if (r.y <= r.targetY || r.vy >= 0) {
+          explode(r.x, r.y, r.color);
+          rockets.splice(i, 1);
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        const prevX = s.x;
+        const prevY = s.y;
+        s.x += s.vx;
+        s.y += s.vy;
+        s.vx *= 0.98;
+        s.vy = s.vy * 0.98 + 0.035;
+        s.alpha -= s.decay;
+
+        if (s.alpha <= 0) {
+          sparks.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = s.alpha;
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(prevX, prevY);
+        ctx.lineTo(s.x, s.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    function startFireworks() {
+      fireworksRunning = true;
+      spawnRocket();
+      setTimeout(spawnRocket, 450);
+      setInterval(() => {
+        if (document.visibilityState === 'visible') spawnRocket();
+      }, 950);
+      animate();
+    }
+  </script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
